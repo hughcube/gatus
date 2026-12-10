@@ -45,6 +45,54 @@ func TestHasHeader(t *testing.T) {
 	}
 }
 
+func TestEndpoint_ApplyDefaultUserAgent(t *testing.T) {
+	scenarios := []struct {
+		name             string
+		headers          map[string]string
+		defaultUserAgent string
+		expected         map[string]string
+	}{
+		{
+			name:             "sets-default-when-headers-nil",
+			headers:          nil,
+			defaultUserAgent: "HealthCheck/1.0",
+			expected:         map[string]string{UserAgentHeader: "HealthCheck/1.0"},
+		},
+		{
+			name:             "trims-whitespace",
+			headers:          map[string]string{"Accept": "application/json"},
+			defaultUserAgent: "  HealthCheck/1.0  ",
+			expected:         map[string]string{"Accept": "application/json", UserAgentHeader: "HealthCheck/1.0"},
+		},
+		{
+			name:             "does-not-override-existing-header-case-insensitive",
+			headers:          map[string]string{"user-agent": "Custom/2.0"},
+			defaultUserAgent: "HealthCheck/1.0",
+			expected:         map[string]string{"user-agent": "Custom/2.0"},
+		},
+		{
+			name:             "ignores-empty-or-whitespace-default",
+			headers:          nil,
+			defaultUserAgent: "   ",
+			expected:         nil,
+		},
+	}
+	for _, scenario := range scenarios {
+		t.Run(scenario.name, func(t *testing.T) {
+			ep := &Endpoint{Headers: scenario.headers}
+			ep.ApplyDefaultUserAgent(scenario.defaultUserAgent)
+			if len(ep.Headers) != len(scenario.expected) {
+				t.Fatalf("expected %v, got %v", scenario.expected, ep.Headers)
+			}
+			for k, v := range scenario.expected {
+				if ep.Headers[k] != v {
+					t.Errorf("expected header %s=%q, got %q", k, v, ep.Headers[k])
+				}
+			}
+		})
+	}
+}
+
 func TestEndpoint(t *testing.T) {
 	defer client.InjectHTTPClient(nil)
 	scenarios := []struct {
