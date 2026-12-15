@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -46,6 +47,7 @@ func TestHasHeader(t *testing.T) {
 }
 
 func TestEndpoint_ApplyDefaultUserAgent(t *testing.T) {
+	t.Parallel()
 	scenarios := []struct {
 		name             string
 		headers          map[string]string
@@ -55,19 +57,19 @@ func TestEndpoint_ApplyDefaultUserAgent(t *testing.T) {
 		{
 			name:             "sets-default-when-headers-nil",
 			headers:          nil,
-			defaultUserAgent: "HealthCheck/1.0",
-			expected:         map[string]string{UserAgentHeader: "HealthCheck/1.0"},
+			defaultUserAgent: "CustomDefaultAgent/1.0",
+			expected:         map[string]string{UserAgentHeader: "CustomDefaultAgent/1.0"},
 		},
 		{
 			name:             "trims-whitespace",
 			headers:          map[string]string{"Accept": "application/json"},
-			defaultUserAgent: "  HealthCheck/1.0  ",
-			expected:         map[string]string{"Accept": "application/json", UserAgentHeader: "HealthCheck/1.0"},
+			defaultUserAgent: "  CustomDefaultAgent/1.0  ",
+			expected:         map[string]string{"Accept": "application/json", UserAgentHeader: "CustomDefaultAgent/1.0"},
 		},
 		{
 			name:             "does-not-override-existing-header-case-insensitive",
 			headers:          map[string]string{"user-agent": "Custom/2.0"},
-			defaultUserAgent: "HealthCheck/1.0",
+			defaultUserAgent: "CustomDefaultAgent/1.0",
 			expected:         map[string]string{"user-agent": "Custom/2.0"},
 		},
 		{
@@ -79,15 +81,11 @@ func TestEndpoint_ApplyDefaultUserAgent(t *testing.T) {
 	}
 	for _, scenario := range scenarios {
 		t.Run(scenario.name, func(t *testing.T) {
+			t.Parallel()
 			ep := &Endpoint{Headers: scenario.headers}
 			ep.ApplyDefaultUserAgent(scenario.defaultUserAgent)
-			if len(ep.Headers) != len(scenario.expected) {
-				t.Fatalf("expected %v, got %v", scenario.expected, ep.Headers)
-			}
-			for k, v := range scenario.expected {
-				if ep.Headers[k] != v {
-					t.Errorf("expected header %s=%q, got %q", k, v, ep.Headers[k])
-				}
+			if !reflect.DeepEqual(ep.Headers, scenario.expected) {
+				t.Fatalf("expected %#v, got %#v", scenario.expected, ep.Headers)
 			}
 		})
 	}

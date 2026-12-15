@@ -2807,9 +2807,11 @@ func TestResolveTunnelForClientConfig(t *testing.T) {
 }
 
 func TestParseAndValidateConfigBytesWithDefaultUserAgent(t *testing.T) {
+	t.Parallel()
 	t.Run("applies-global-user-agent-with-per-endpoint-override-and-suites", func(t *testing.T) {
+		t.Parallel()
 		cfg, err := parseAndValidateConfigBytes([]byte(`
-user-agent: "HealthCheck/1.0 (PingBot; +probe-id=3b8e0fe832d1a8c4)"
+user-agent: "CustomDefaultAgent/1.0"
 
 endpoints:
   - name: default-ua
@@ -2840,10 +2842,10 @@ suites:
 		if err != nil {
 			t.Fatalf("expected no error, got %v", err)
 		}
-		if cfg.UserAgent != "HealthCheck/1.0 (PingBot; +probe-id=3b8e0fe832d1a8c4)" {
+		if cfg.UserAgent != "CustomDefaultAgent/1.0" {
 			t.Fatalf("unexpected cfg.UserAgent: %q", cfg.UserAgent)
 		}
-		if got := cfg.Endpoints[0].Headers[endpoint.UserAgentHeader]; got != "HealthCheck/1.0 (PingBot; +probe-id=3b8e0fe832d1a8c4)" {
+		if got := cfg.Endpoints[0].Headers[endpoint.UserAgentHeader]; got != "CustomDefaultAgent/1.0" {
 			t.Errorf("expected global default user-agent for endpoint 0, got %q", got)
 		}
 		if got := cfg.Endpoints[1].Headers["user-agent"]; got != "CustomAgent/2.0" {
@@ -2852,7 +2854,7 @@ suites:
 		if _, hasCanonical := cfg.Endpoints[1].Headers[endpoint.UserAgentHeader]; hasCanonical {
 			t.Errorf("did not expect duplicate %q header when lowercase user-agent is set", endpoint.UserAgentHeader)
 		}
-		if got := cfg.Suites[0].Endpoints[0].Headers[endpoint.UserAgentHeader]; got != "HealthCheck/1.0 (PingBot; +probe-id=3b8e0fe832d1a8c4)" {
+		if got := cfg.Suites[0].Endpoints[0].Headers[endpoint.UserAgentHeader]; got != "CustomDefaultAgent/1.0" {
 			t.Errorf("expected global default user-agent for suite endpoint 0, got %q", got)
 		}
 		if got := cfg.Suites[0].Endpoints[1].Headers[endpoint.UserAgentHeader]; got != "SuiteAgent/3.0" {
@@ -2861,6 +2863,7 @@ suites:
 	})
 
 	t.Run("falls-back-to-gatus-user-agent-when-empty-or-whitespace", func(t *testing.T) {
+		t.Parallel()
 		cfg, err := parseAndValidateConfigBytes([]byte(`
 user-agent: "   "
 
@@ -2891,9 +2894,10 @@ suites:
 }
 
 func TestLoadConfigurationFromDirectoryWithDefaultUserAgent(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	coreYAML := `
-user-agent: "HealthCheck/1.0 (PingBot; +probe-id=3b8e0fe832d1a8c4)"
+user-agent: "CustomDefaultAgent/1.0"
 `
 	endpointsYAML := `
 endpoints:
@@ -2921,7 +2925,7 @@ endpoints:
 	if len(cfg.Endpoints) != 2 {
 		t.Fatalf("expected 2 endpoints, got %d", len(cfg.Endpoints))
 	}
-	if got := cfg.Endpoints[0].Headers[endpoint.UserAgentHeader]; got != "HealthCheck/1.0 (PingBot; +probe-id=3b8e0fe832d1a8c4)" {
+	if got := cfg.Endpoints[0].Headers[endpoint.UserAgentHeader]; got != "CustomDefaultAgent/1.0" {
 		t.Errorf("expected global user-agent from 00-core.yaml, got %q", got)
 	}
 	if got := cfg.Endpoints[1].Headers[endpoint.UserAgentHeader]; got != "ExplicitAgent/1.0" {
